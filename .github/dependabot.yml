@@ -1,6 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
+    assignees: ["calmcacil"]
     directory: /
     schedule:
       interval: weekly
@@ -9,6 +10,7 @@ updates:
       default-days: 7
 
   - package-ecosystem: gomod
+    assignees: ["calmcacil"]
     directory: /
     schedule:
       interval: weekly
@@ -17,6 +19,7 @@ updates:
       default-days: 7
 
   - package-ecosystem: docker
+    assignees: ["calmcacil"]
     directories:
       - /
       - /scripts
@@ -27,6 +30,7 @@ updates:
       default-days: 7
 
   - package-ecosystem: docker-compose
+    assignees: ["calmcacil"]
     directory: /
     schedule:
       interval: weekly
