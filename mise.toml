@@ -3,7 +3,7 @@ go = "1.27.5"
 python = "3.15.3"
 "go:golang.org/x/vuln/cmd/govulncheck" = "1.11.0"
 "aqua:rhysd/actionlint" = "1.7.12"
-gh = "2.106.1"
+gh = "2.107.0"
 
 [env]
 GOTOOLCHAIN = "local"
