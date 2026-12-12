@@ -70,8 +70,8 @@ def check_builder(source, version):
     with urlopen(request, timeout=15) as response:
         latest_builder = digest(response.headers.get("Docker-Content-Digest"))
     for path in ("Containerfile", "scripts/FakeContainerfile"):
-        expected = rf"^FROM docker\.io/library/golang:{re.escape(version)}-alpine\d+\.\d+@{latest_builder} AS build$"
-        require(re.search(expected, (source / path).read_text(), re.MULTILINE),
+        expected = f"FROM docker.io/library/golang:{version}-alpine@{latest_builder} AS build"
+        require(expected in (source / path).read_text().splitlines(),
                 f"{path}: use the current Go {version} Alpine builder ({latest_builder})")
     print(f"Go toolchain and builder: {version}, {latest_builder}")
 
