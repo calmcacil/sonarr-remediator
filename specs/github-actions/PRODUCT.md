@@ -26,7 +26,7 @@ defined by [the service spec](../sonarr-remediator/PRODUCT.md).
 
 ### One CI Workflow Before Merge
 
-1. Opening a PR targeting `main` starts one CI workflow for that PR revision.
+1. Opening or reopening a PR targeting `main` starts one CI workflow for that PR revision.
    A new source commit starts a new run. Ordinary branch pushes without a PR,
    pushes/merges to `main`, and PR metadata-only changes do not start another
    CI run. Draft PRs use the same checks; marking one ready does not duplicate

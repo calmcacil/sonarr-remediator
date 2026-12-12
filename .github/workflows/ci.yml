@@ -2,7 +2,7 @@ name: CI
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize]
+    types: [opened, synchronize, reopened]
 permissions:
   contents: read
   actions: read
@@ -18,6 +18,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
+      - name: Verify shared Go pins before installing or building
+        run: python3 -B -m unittest discover -s scripts -p test_ci_contract.py -k test_go_module_mise_and_all_builders_use_one_patch_version
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           version: 2026.11.14
@@ -40,6 +42,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
+      - name: Verify shared Go pins before installing or building
+        run: python3 -B -m unittest discover -s scripts -p test_ci_contract.py -k test_go_module_mise_and_all_builders_use_one_patch_version
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           version: 2026.11.14

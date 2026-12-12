@@ -10,7 +10,9 @@ GOTOOLCHAIN = "local"
 
 [tasks.check]
 description = "Check formatting, correctness, OCI evidence, CI syntax, and reachable vulnerabilities"
-depends = ["renovate:check"]
+depends = ["renovate:check", "source:check"]
+
+[tasks."source:check"]
 run = """
 bash scripts/go-checks.sh
 actionlint .github/workflows/*.yml
