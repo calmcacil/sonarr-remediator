@@ -29,11 +29,9 @@ before binding the required check to that integration.
 Use `.github/workflows/ci.yml` and `.github/workflows/publish.yml`. CI owns all
 merge checks; publishing only validates/promotes successful CI artifacts.
 
-CI triggers on `pull_request` targeting `main`, types `opened` and `synchronize`.
+CI triggers on `pull_request` targeting `main`, types `opened`, `reopened` and `synchronize`.
 Drafts run normally. No `push`, `pull_request_target`, metadata-edit, ready-for-
-review, release, or scheduled duplicate test trigger is added. Reopening an
-unchanged PR retains its previous checks; a missing result needs a new revision
-or explicit workflow retry. A manual retry is an exception, not a third workflow.
+review, release, or scheduled duplicate test trigger is added. Reopening reruns validation so expired evidence can be refreshed.
 
 Use per-PR concurrency with `cancel-in-progress: true`. Set `contents: read` as
 the workflow token permission. No job in PR CI gets package-write, contents-write,
@@ -295,7 +293,7 @@ or deletion is automated; deleting a repository requires explicit authorization.
 
 | Product invariants | Required validation during implementation |
 | --- | --- |
-| 1-3, 9 | One opened/synchronized PR run; no ordinary push/main/metadata duplicate; cancellation and explicit retry behavior |
+| 1-3, 9 | One opened/reopened/synchronized PR run; no ordinary push/main/metadata duplicate; cancellation and explicit retry behavior |
 | 4-6 | Formatting/vet/race/vulnerability failures; native amd64/arm64 identity; rootless engine plus non-root app; fake-Sonarr persistence/dry-run/shutdown smoke tests |
 | 7-8 | Gate fails on failed/skipped/cancelled/missing prerequisites or artifacts; fork token cannot publish or use secrets |
 | 10-16 | Read back repo/rules settings; zero approvals; owner subject to PR/check/up-to-date/linear/force/delete/tag protections; bootstrap cannot become a standing bypass |

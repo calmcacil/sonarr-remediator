@@ -8,12 +8,15 @@ and [technical spec](../specs/github-actions/TECH.md).
 
 ## Pull Request CI
 
-Opening or updating a PR against `main` runs `.github/workflows/ci.yml`, including
+Opening, reopening or updating a PR against `main` runs `.github/workflows/ci.yml`, including
 for drafts. Other PR events and ordinary branch/main pushes do not trigger it.
 A newer revision cancels older work for the same PR.
 
 The required check is `CI`. It requires `go`, `Podman (amd64)`, and
 `Podman (arm64)`, then validates both OCI archives and creates a promotion receipt.
+Each build checks the Go pins first. Within the go job, mise runs source checks
+and Renovate validation concurrently and requires both to pass. Release jobs
+install tools without restoring the CI cache.
 Native runners are `ubuntu-24.04` and `ubuntu-24.04-arm`. Runtime acceptance uses
 fake Sonarr and private rootless namespaces, never production credentials.
 Actions, mise, and tools are pinned. CI tests the PR merge ref with both parents
