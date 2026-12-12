@@ -186,10 +186,11 @@ defined by [the service spec](../sonarr-remediator/PRODUCT.md).
   before merge and explicit release publication to public GHCR.
 - Immutable version/component tags and stable `latest`, with no downgrade or
   prerelease promotion of `latest`.
-- Renovate maintains only the five `mise.toml` tool pins. Dependabot maintains
-  Go modules, container image inputs, Compose images and full Action SHAs through
-  ordinary CI-gated PRs. Automerge is disabled; separate-bot Go updates require
-  synchronized pins before merge. There is no scheduled duplicate CI workflow.
+- Dependabot consolidates routine module, validator image, Compose and Action
+  updates into one weekly PR. Security fixes are grouped separately by ecosystem.
+  Renovate groups the build tools and all Go toolchain pins on a different day.
+  Both require normal PR CI and maintainer merge. Weekly release freshness
+  reporting runs independently without repeating CI or publishing images.
 - CI and release runners remain on Ubuntu 24.04 for amd64 and arm64. Runner labels
   and explicit workflow mise runtime versions are maintained manually; platform
   migration must validate workflow lint and native Podman on both architectures.

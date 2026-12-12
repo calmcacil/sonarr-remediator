@@ -67,15 +67,18 @@ toolchain, target, and module-lock identities; restored caches never bypass
 checks or substitute a previously built application for changed source.
 
 Implementation uses SHA-pinned `jdx/mise-action` with an explicit mise version,
-and `mise run check`/`mise exec --` for project tooling in all jobs. It is the
-sole intentionally allowlisted third-party action. Renovate enables only its
-native `mise` manager for `mise.toml` tool pins. Dependabot owns `gomod`,
-`github-actions`, `docker` (root and `scripts/`) and `docker-compose` (root),
-checking weekly with a seven-day cooldown and five open PRs per ecosystem.
-Its Docker fetcher recognizes all three `*Containerfile` names without aliases.
-Preserve full Action SHAs and image digests. Go updates across the two bots
-must synchronize mise, go.mod and both Go builder images before merge; contract
-checks reject patch-version drift. Explicit workflow mise runtime inputs and
+and `mise run check`/`mise exec --` in PR and publishing jobs. It is the
+sole intentionally allowlisted third-party action. The read-only weekly
+freshness workflow uses `actions/setup-go` with `go.mod` and runner Python
+to report modules and builders separately, even when one check fails.
+
+Dependabot groups `gomod` (including indirect modules), `github-actions`,
+`docker` (Renovate validator) and `docker-compose` into one weekly version PR
+with a seven-day cooldown. Security updates are grouped per ecosystem.
+Renovate's custom regex managers use the same Alpine builder tags for the
+Go directive, mise Go pin and both digest-pinned builders. The native `mise`
+manager handles the other tools. Group them on one branch and stagger the
+two bots' schedules. Explicit workflow mise runtime inputs and
 Ubuntu runner labels stay manual. Keep `ubuntu-24.04`/`ubuntu-24.04-arm` until
 a manual migration validates actionlint and native Podman on both architectures.
 

@@ -3,12 +3,18 @@ multi-ecosystem-groups:
   weekly-dependencies:
     schedule:
       interval: weekly
+      day: monday
+      time: "06:00"
     open-pull-requests-limit: 1
 
 updates:
   - package-ecosystem: github-actions
     assignees: ["calmcacil"]
     directory: /
+    groups:
+      actions-security:
+        applies-to: security-updates
+        patterns: ["*"]
     cooldown:
       default-days: 7
     patterns: ["*"]
@@ -17,6 +23,16 @@ updates:
   - package-ecosystem: gomod
     assignees: ["calmcacil"]
     directory: /
+    allow:
+      - dependency-type: all
+    ignore:
+      # SQLite requires the exact libc version from its own go.mod.
+      - dependency-name: modernc.org/libc
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
+    groups:
+      go-security:
+        applies-to: security-updates
+        patterns: ["*"]
     cooldown:
       default-days: 7
     patterns: ["*"]
@@ -24,9 +40,13 @@ updates:
 
   - package-ecosystem: docker
     assignees: ["calmcacil"]
-    directories:
-      - /
-      - /scripts
+    # Renovate owns the two Go builders together with mise.toml and go.mod.
+    directory: /scripts
+    exclude-paths: ["FakeContainerfile"]
+    groups:
+      docker-security:
+        applies-to: security-updates
+        patterns: ["*"]
     cooldown:
       default-days: 7
     patterns: ["*"]
@@ -35,6 +55,10 @@ updates:
   - package-ecosystem: docker-compose
     assignees: ["calmcacil"]
     directory: /
+    groups:
+      compose-security:
+        applies-to: security-updates
+        patterns: ["*"]
     cooldown:
       default-days: 7
     patterns: ["*"]

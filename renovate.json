@@ -3,11 +3,36 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "dependencyDashboard": {"enabled": false},
-  "enabledManagers": ["mise"],
+  "enabledManagers": ["mise", "custom.regex"],
   "automerge": false,
   "rebaseWhen": "behind-base-branch",
-  "prConcurrentLimit": 5,
+  "schedule": ["* * * * 4"],
+  "prConcurrentLimit": 1,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Only propose Go versions with a published Alpine builder",
+      "managerFilePatterns": ["/^mise\\.toml$/", "/^go\\.mod$/"],
+      "matchStrings": ["(?m)^go (?:= \")?(?<currentValue>\\d+\\.\\d+\\.\\d+)\"?$"],
+      "depNameTemplate": "docker.io/library/golang",
+      "datasourceTemplate": "docker",
+      "extractVersionTemplate": "^(?<version>\\d+\\.\\d+\\.\\d+)-alpine$",
+      "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^Containerfile$/", "/^scripts\\/FakeContainerfile$/"],
+      "matchStrings": ["FROM (?<depName>docker\\.io/library/golang):(?<currentValue>\\d+\\.\\d+\\.\\d+-alpine)@(?<currentDigest>sha256:[a-f0-9]{64}) AS build"],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    }
+  ],
   "packageRules": [
+    {
+      "matchManagers": ["mise"],
+      "matchDepNames": ["go"],
+      "enabled": false
+    },
     {
       "description": "The govulncheck executable is versioned by its parent Go module",
       "matchManagers": ["mise"],
@@ -15,9 +40,9 @@
       "overridePackageName": "golang.org/x/vuln"
     },
     {
-      "matchManagers": ["mise"],
-      "matchPackageNames": ["*"],
-      "groupName": "mise tools"
+      "matchManagers": ["mise", "custom.regex"],
+      "groupName": "build tools",
+      "separateMajorMinor": false
     }
   ]
 }
