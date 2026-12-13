@@ -5,6 +5,8 @@ import (
 	"encoding/hex"
 	"errors"
 	"slices"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -17,6 +19,7 @@ const (
 )
 
 type Request struct {
+	AnimeSeason  string    `json:"anime_season,omitempty"`
 	Version      int       `json:"schema_version"`
 	ID           string    `json:"request_id,omitempty"`
 	Execute      bool      `json:"execute"`
@@ -24,6 +27,16 @@ type Request struct {
 	Downloads    []string  `json:"download_ids"`
 	Issued       time.Time `json:"issued"`
 	Expires      time.Time `json:"expires"`
+}
+
+func ParseAnimeSeason(value string) (int, int, error) {
+	series, season, _ := strings.Cut(value, ":")
+	id, errID := strconv.ParseUint(series, 10, 31)
+	number, errSeason := strconv.ParseUint(season, 10, 31)
+	if errID != nil || errSeason != nil || id == 0 || number == 0 {
+		return 0, 0, errors.New("--anime-season requires SERIES_ID:SEASON with two positive integers")
+	}
+	return int(id), int(number), nil
 }
 
 func NewRequest(execute, override bool, ids []string, timeout time.Duration) (Request, error) {
@@ -50,6 +63,14 @@ func (r *Request) Validate(now time.Time) error {
 }
 
 func (r *Request) ValidateStructure() error {
+	if r.AnimeSeason != "" {
+		if _, _, err := ParseAnimeSeason(r.AnimeSeason); err != nil {
+			return err
+		}
+		if r.OverrideWait || len(r.Downloads) != 0 {
+			return errors.New("--anime-season cannot be combined with --download-id or --override-wait")
+		}
+	}
 	if r.Version != Version {
 		return errors.New("unsupported manual control schema")
 	}
@@ -118,6 +139,7 @@ type Item struct {
 	Effects            []Effect      `json:"effects"`
 }
 type Report struct {
+	AnimeSeason      string      `json:"anime_season,omitempty"`
 	Source           string      `json:"source"`
 	Version          int         `json:"schema_version"`
 	RequestID        string      `json:"request_id,omitempty"`
@@ -141,5 +163,5 @@ func Failure(r Request, code int, reason string) Report {
 	if r.Execute {
 		mode = "execute"
 	}
-	return Report{Source: "manual", Version: Version, RequestID: r.ID, Mode: mode, OverrideWait: r.OverrideWait, Downloads: r.Downloads, ExitCode: code, Error: reason, Items: []Item{}}
+	return Report{Source: "manual", Version: Version, RequestID: r.ID, Mode: mode, AnimeSeason: r.AnimeSeason, OverrideWait: r.OverrideWait, Downloads: r.Downloads, ExitCode: code, Error: reason, Items: []Item{}}
 }

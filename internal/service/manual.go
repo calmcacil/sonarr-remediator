@@ -110,7 +110,12 @@ func (s *Service) Manual(ctx context.Context, req control.Request) control.Repor
 			return control.Failure(req, 1, err.Error())
 		}
 	}
-	err := worker.Cycle(ctx)
+	var err error
+	if req.AnimeSeason != "" {
+		err = worker.animeSeason(ctx)
+	} else {
+		err = worker.Cycle(ctx)
+	}
 	if sizeErr := worker.checkReportSize(); sizeErr != nil {
 		err = errors.Join(err, sizeErr)
 	}
@@ -157,7 +162,7 @@ func (s *Service) Manual(ctx context.Context, req control.Request) control.Repor
 }
 
 func sameRequest(a, b control.Request) bool {
-	return a.Version == b.Version && a.Execute == b.Execute && a.OverrideWait == b.OverrideWait && slices.Equal(a.Downloads, b.Downloads) && a.Issued.Equal(b.Issued) && a.Expires.Equal(b.Expires)
+	return a.Version == b.Version && a.AnimeSeason == b.AnimeSeason && a.Execute == b.Execute && a.OverrideWait == b.OverrideWait && slices.Equal(a.Downloads, b.Downloads) && a.Issued.Equal(b.Issued) && a.Expires.Equal(b.Expires)
 }
 
 func (s *Service) initializeReport(queue []sonarr.QueueRow, groups map[string][]sonarr.QueueRow) error {
@@ -178,8 +183,7 @@ func (s *Service) initializeReport(queue []sonarr.QueueRow, groups map[string][]
 	slices.Sort(ids)
 	s.report.QueueRows, s.report.SharedDownloads = len(queue), len(groups)
 	s.report.Items = []control.Item{}
-	used := s.Store.Data.Budget(s.Now())
-	s.report.Budget = control.Budget{PerCycle: s.Config.Limits.MutationsPerScan, HourLimit: s.Config.Limits.MutationsPerHour, HourUsed: used, Available: max(0, min(s.Config.Limits.MutationsPerScan, s.Config.Limits.MutationsPerHour-used))}
+	s.report.Budget = s.manualBudget()
 	for _, id := range ids {
 		rows := groups[id]
 		item := control.Item{DownloadID: id, QueueRows: len(rows), Action: "defer", Disposition: "blocked", Reason: "protected or noneligible tracked state", Episodes: []int{}, Effects: []control.Effect{}}
@@ -203,6 +207,10 @@ func (s *Service) initializeReport(queue []sonarr.QueueRow, groups map[string][]
 		s.report.Items = append(s.report.Items, item)
 	}
 	return nil
+}
+func (s *Service) manualBudget() control.Budget {
+	used := s.Store.Data.Budget(s.Now())
+	return control.Budget{PerCycle: s.Config.Limits.MutationsPerScan, HourLimit: s.Config.Limits.MutationsPerHour, HourUsed: used, Available: max(0, min(s.Config.Limits.MutationsPerScan, s.Config.Limits.MutationsPerHour-used))}
 }
 func (s *Service) reportItem(id string) *control.Item {
 	if s.report == nil {

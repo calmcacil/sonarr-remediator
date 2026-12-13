@@ -7,6 +7,7 @@ Run one observer per Sonarr instance. Radarr and stalled/in-progress downloads
 are outside its scope.
 
 Sonarr v5 compatibility targets the upstream beta; stable v5 has not been verified.
+If a completed anime season search finds nothing, you can [search missing episodes individually](docs/OPERATIONS.md#anime-season-search-sonarr-v5).
 
 ## Safety Defaults
 

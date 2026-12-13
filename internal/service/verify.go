@@ -147,7 +147,7 @@ func (s *Service) verify(ctx context.Context, a *state.Attempt, queue []sonarr.Q
 			a.Outcome = "partial"
 			a.Reason = "client removal verified; blocklist evidence unresolved"
 		}
-	case "search":
+	case "search", "anime_search":
 		if a.Ack && a.CommandID > 0 {
 			cmd, e := s.Client.Command(ctx, a.CommandID)
 			if e != nil {
@@ -170,6 +170,12 @@ func (s *Service) verify(ctx context.Context, a *state.Attempt, queue []sonarr.Q
 		a.Finished = now
 		a.Outcome = "verified"
 		a.Reason = "correlated outcome verified"
+		if a.Kind == "anime_search" {
+			a.Outcome = "submitted"
+			a.Reason = "episode search submitted; grab and import unknown"
+			s.Log.Info("anime search submitted", "episodes", a.Decision.EpisodeIDs, "command_id", a.CommandID, "request_id", a.RequestID)
+			return nil
+		}
 		if a.Kind == "search" {
 			a.Outcome = "submitted"
 			a.Reason = "replacement search submitted; replacement availability is unknown"

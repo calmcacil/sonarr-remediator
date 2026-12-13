@@ -209,7 +209,7 @@ func readFrame(reader io.Reader, limit int, value any) error {
 				return errors.New("invalid request field")
 			}
 			switch name {
-			case "schema_version", "request_id", "execute", "override_wait", "download_ids", "issued", "expires":
+			case "schema_version", "request_id", "execute", "override_wait", "download_ids", "issued", "expires", "anime_season":
 			default:
 				return errors.New("unknown request field")
 			}
@@ -219,6 +219,9 @@ func readFrame(reader io.Reader, limit int, value any) error {
 			var raw json.RawMessage
 			if object.Decode(&raw) != nil {
 				return errors.New("invalid request value")
+			}
+			if name == "anime_season" && (string(raw) == `""` || string(raw) == "null") {
+				return errors.New("empty anime season selector")
 			}
 			fields[name] = raw
 		}

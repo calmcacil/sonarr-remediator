@@ -619,7 +619,7 @@ func (s *Service) gate(id string, d policy.Decision, now time.Time, parent int64
 		if a.DryRun {
 			continue
 		}
-		same := a.DownloadID == id
+		same := id != "" && a.DownloadID == id
 		overlap := false
 		for _, eid := range d.EpisodeIDs {
 			if slices.Contains(a.Decision.EpisodeIDs, eid) {
@@ -673,7 +673,11 @@ func (s *Service) nextID() int64 {
 	return n + 1
 }
 func (s *Service) reserve(i *state.Issue, d policy.Decision, now time.Time, before map[int]int) (int, error) {
-	a := state.Attempt{ID: s.nextID(), DownloadID: i.DownloadID, Fingerprint: d.Fingerprint, Kind: d.Kind, Reason: d.Reason, Started: now, Outcome: "intent", Decision: d, BeforeFiles: before, Title: i.Title}
+	a := state.Attempt{ID: s.nextID(), Fingerprint: d.Fingerprint, Kind: d.Kind, Reason: d.Reason, Started: now, Outcome: "intent", Decision: d, BeforeFiles: before}
+	if i != nil {
+		a.DownloadID, a.Title = i.DownloadID, i.Title
+		s.setIssue(i, "in-progress", "durable intent recorded before transmission")
+	}
 	if s.request != nil {
 		a.Source, a.RequestID, a.WaitOverride = "manual", s.request.ID, s.request.OverrideWait
 		receipt := s.Store.Data.Triggers[s.request.ID]
@@ -684,7 +688,6 @@ func (s *Service) reserve(i *state.Issue, d policy.Decision, now time.Time, befo
 		receipt.Report = *s.report
 	}
 	s.Store.Data.Attempts = append(s.Store.Data.Attempts, a)
-	s.setIssue(i, "in-progress", "durable intent recorded before transmission")
 	if e := s.Store.Save(); e != nil {
 		return 0, e
 	}
