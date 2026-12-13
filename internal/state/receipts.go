@@ -56,7 +56,7 @@ func (d *Data) ReceiptReport(receipt *Receipt) control.Report {
 		item.Episodes = append([]int{}, item.Episodes...)
 		item.Effects = []control.Effect{}
 		for _, a := range d.Attempts {
-			if a.RequestID == receipt.Request.ID && a.DownloadID == item.DownloadID {
+			if a.RequestID == receipt.Request.ID && a.DownloadID == item.DownloadID && (report.AnimeSeason == "" || slices.Equal(a.Decision.EpisodeIDs, item.Episodes)) {
 				item.Effects = append(item.Effects, Effect(a))
 				item.Disposition, item.Reason = a.Outcome, a.Reason
 			}

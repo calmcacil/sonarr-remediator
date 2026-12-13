@@ -108,6 +108,17 @@ func manualCommandRun(command string, args []string, out, errOut io.Writer) erro
 	override := fs.Bool("override-wait", false, "skip initial recovery/cleanup waits and episode cooldowns")
 	timeout := fs.Duration("timeout", control.MaxTimeout, "end-to-end timeout (maximum 2m)")
 	var ids downloadIDs
+	var anime string
+	fs.Func("anime-season", "search missing anime episodes on v5 (SERIES_ID:SEASON)", func(value string) error {
+		if anime != "" {
+			return errors.New("select only one anime season")
+		}
+		if _, _, err := control.ParseAnimeSeason(value); err != nil {
+			return err
+		}
+		anime = value
+		return nil
+	})
 	fs.Var(&ids, "download-id", "exact Sonarr download ID; repeat to select more")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -126,6 +137,10 @@ func manualCommandRun(command string, args []string, out, errOut io.Writer) erro
 	}
 	req, err := control.NewRequest(*live, *override, ids, *timeout)
 	if err != nil {
+		return err
+	}
+	req.AnimeSeason = anime
+	if err := req.ValidateStructure(); err != nil {
 		return err
 	}
 	store, err := state.Open(*path, "", true)
@@ -169,8 +184,16 @@ func printReport(writer io.Writer, report control.Report, jsonOut bool) error {
 	}
 	var body strings.Builder
 	out := &body
-	fmt.Fprintf(out, "Mode: %s | background dry-run=%t | override-wait=%t | request=%s\nSelection: %v | queue rows=%d | shared downloads=%d\nPermissions: recovery=%t cleanup=%t blocklist=%t replacement-search=%t\nBudget available: %d (cycle=%d; rolling hour=%d/%d)\n", report.Mode, report.BackgroundDryRun, report.OverrideWait, report.RequestID, report.Downloads, report.QueueRows, report.SharedDownloads, report.Permissions.Recovery, report.Permissions.Cleanup, report.Permissions.Blocklist, report.Permissions.ReplacementSearch, report.Budget.Available, report.Budget.PerCycle, report.Budget.HourUsed, report.Budget.HourLimit)
+	if report.AnimeSeason != "" {
+		fmt.Fprintf(out, "Anime season: %s | mode=%s | request=%s | budget available=%d\n", report.AnimeSeason, report.Mode, report.RequestID, report.Budget.Available)
+	} else {
+		fmt.Fprintf(out, "Mode: %s | background dry-run=%t | override-wait=%t | request=%s\nSelection: %v | queue rows=%d | shared downloads=%d\nPermissions: recovery=%t cleanup=%t blocklist=%t replacement-search=%t\nBudget available: %d (cycle=%d; rolling hour=%d/%d)\n", report.Mode, report.BackgroundDryRun, report.OverrideWait, report.RequestID, report.Downloads, report.QueueRows, report.SharedDownloads, report.Permissions.Recovery, report.Permissions.Cleanup, report.Permissions.Blocklist, report.Permissions.ReplacementSearch, report.Budget.Available, report.Budget.PerCycle, report.Budget.HourUsed, report.Budget.HourLimit)
+	}
 	for _, item := range report.Items {
+		if report.AnimeSeason != "" {
+			fmt.Fprintf(out, "Episode ID %v: %s - %s\n", item.Episodes, item.Disposition, item.Reason)
+			continue
+		}
 		fmt.Fprintf(out, "%s  %s  action=%s episodes=%v preview-files=%d membership-complete=%t\n  Wait: %s observed=%s remaining=%s bypassed=%t\n  %s\n", item.DownloadID, item.Disposition, item.Action, item.Episodes, item.PreviewFiles, item.MembershipComplete, item.Wait, item.Observed, item.Remaining, item.WaitBypassed, item.Reason)
 		if item.ClientDeletion {
 			fmt.Fprintf(out, "  Removal uses the download client and can delete downloaded data; blocklist=%t replacement-search=%t\n", item.Blocklist, item.ReplacementSearch)

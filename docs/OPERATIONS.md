@@ -60,7 +60,7 @@ waits, and episode cooldowns for this request. It does not change stored progres
 or bypass permissions, protected states, competition, retry spacing, attempt
 exhaustion, mutation budgets, or uncertain effects. See [policy](POLICY.md).
 
-Repeat `--download-id` for multiple exact IDs. Omit it to evaluate the current
+Repeat `--download-id` for multiple exact IDs. Omit both selectors to evaluate the current
 queue and pending search continuations. IDs are deduplicated without alteration;
 competition checks still use the full queue. Requests allow at most 1,000 IDs
 and 16 KiB of request data; narrow the selection after a size error.
@@ -69,6 +69,37 @@ The default and maximum `--timeout` are `2m`, including waiting for an automatic
 cycle. Only one manual request can run or queue; additional requests return
 `busy`. SIGINT stops new work and returns 130, but a request Sonarr already
 accepted can still finish.
+
+### Anime Season Search (Sonarr v5)
+
+After a season search finishes without a grab, let the queue settle, then select
+one season using Sonarr's **local series ID** and season number. For example,
+for series 42, season 1:
+
+```sh
+podman exec sonarr-remediator /sonarr-remediator trigger --anime-season 42:1
+podman exec sonarr-remediator /sonarr-remediator trigger --anime-season 42:1 --execute
+```
+
+The first command previews each episode. The second authorizes only individual
+`EpisodeSearch` commands, even during background dry-run. Sonarr can grab releases.
+This action is independent of cleanup and replacement searches. It never runs
+automatically, deletes downloads, or changes monitoring. Do not combine it with
+`--download-id` or `--override-wait`.
+
+The series and season must be monitored anime, fully aired, with known dates
+and complete episode data. Specials are excluded. Series scope applies. Client
+filters prevent execution because Sonarr picks the client after the search.
+Files, unmonitored episodes, recorded grabs, queue conflicts, unclear coverage,
+pending actions and recent searches can block an episode. Sonarr can discard
+completed commands after five minutes and omit `lastSearchTime`, so check for
+recent external searches before executing.
+
+Each episode costs one shared mutation (defaults: one per request, five per
+rolling hour). Run again to continue with the next eligible episodes. Recorded
+attempts prevent repeats across restarts while retained; uncertain attempts
+remain protected. `submitted` confirms the command only. Check Sonarr history
+for a grab and import.
 
 ### Receipts and Exit Codes
 
