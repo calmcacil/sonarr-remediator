@@ -1,5 +1,7 @@
 # Sonarr v5 Compatibility
 
+Related proposal: [Anime search fallback handoff](ANIME_SEARCH_HANDOFF.md).
+
 ## Summary
 
 A single remediator image should recover and clean up eligible completed downloads on either Sonarr v4 or v5. Operators keep the same remediator configuration, state and permissions when they upgrade the same Sonarr instance. Support for a v5 beta is reported as such until the stable build is verified.
